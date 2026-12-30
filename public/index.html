@@ -1,0 +1,2958 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAGI SYSTEM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Shippori+Mincho:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #020202;
+      --orange: #f5821f;
+      --orange-dim: #9c4d0d;
+      --blue: #1565c0;
+      --blue-bright: #29b6f6;
+      --green: #38c945;
+      --teal-green: #00e0a8;
+      --red: #e63928;
+      --text-dark: #090909;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--orange);
+      font-family: "Oswald", "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      user-select: none;
+    }
+
+    /* ===== 起動確認オーバーレイ（音声解禁用） ===== */
+    .boot-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        #020202;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.35s ease;
+    }
+
+    .boot-overlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .boot-panel {
+      width: 100%;
+      max-width: 520px;
+      border: 3px solid var(--orange);
+      background: #000;
+      text-align: center;
+      padding-bottom: 28px;
+      box-shadow: 0 0 36px rgba(245, 130, 31, 0.2);
+    }
+
+    .boot-msg {
+      margin: 26px 24px 20px;
+      font-family: "Shippori Mincho", "Yu Mincho", serif;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #ffd3a8;
+    }
+
+    .boot-sub {
+      font-family: "Oswald", sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      color: #d98236;
+      margin-top: 8px;
+    }
+
+    .boot-btn {
+      background: var(--orange);
+      color: #000;
+      border: none;
+      font-family: "Shippori Mincho", "Oswald", sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      padding: 10px 36px;
+      cursor: pointer;
+    }
+    .boot-btn:hover { filter: brightness(1.12); }
+
+    /* ===== 起動時 EVA風 認証画面（オーバーレイ） ===== */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        #020202;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 0.45s ease;
+    }
+
+    .auth-overlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .auth-panel {
+      width: 100%;
+      max-width: 560px;
+      border: 3px solid var(--orange);
+      background: #000;
+      padding: 0 0 26px;
+      box-shadow: 0 0 36px rgba(245, 130, 31, 0.16);
+      position: relative;
+    }
+
+    .auth-panel.granted {
+      border-color: var(--green);
+      box-shadow: 0 0 42px rgba(56, 201, 69, 0.35);
+    }
+
+    .auth-panel.denied {
+      border-color: var(--red);
+      box-shadow: 0 0 42px rgba(230, 57, 40, 0.35);
+      animation: authShake 0.35s ease;
+    }
+
+    @keyframes authShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    .hazard-bar {
+      height: 14px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--orange) 0px,
+        var(--orange) 12px,
+        #000 12px,
+        #000 24px
+      );
+      border-bottom: 2px solid var(--orange);
+    }
+
+    .auth-panel.granted .hazard-bar {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--green) 0px,
+        var(--green) 12px,
+        #000 12px,
+        #000 24px
+      );
+      border-bottom-color: var(--green);
+    }
+
+    .auth-panel.denied .hazard-bar {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--red) 0px,
+        var(--red) 12px,
+        #000 12px,
+        #000 24px
+      );
+      border-bottom-color: var(--red);
+    }
+
+    .auth-body {
+      padding: 22px 28px 0;
+    }
+
+    .auth-top-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: "Oswald", sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: var(--orange);
+      border-bottom: 1px solid var(--orange-dim);
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+    }
+
+    .auth-title-wrap {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .auth-title-jp {
+      font-size: 46px;
+      line-height: 1.05;
+      letter-spacing: 0.14em;
+      color: var(--orange);
+    }
+
+    .auth-panel.granted .auth-title-jp { color: var(--green); }
+    .auth-panel.denied  .auth-title-jp { color: var(--red); }
+
+    .auth-title-en {
+      font-family: "Oswald", sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.22em;
+      color: #ffd3a8;
+      margin-top: 4px;
+    }
+
+    .auth-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 14px;
+      font-family: "Oswald", sans-serif;
+      font-size: 15px;
+      color: #d98236;
+      border: 1px solid var(--orange-dim);
+      background: #080808;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      letter-spacing: 0.05em;
+    }
+
+    .auth-input-label {
+      display: block;
+      font-family: "Oswald", sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      color: var(--orange);
+      margin-bottom: 6px;
+    }
+
+    .auth-input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .auth-input {
+      flex: 1;
+      background: #0c0c0c;
+      border: 2px solid var(--orange-dim);
+      color: #ffd3a8;
+      font-family: "Oswald", sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.2em;
+      padding: 8px 12px;
+      outline: none;
+    }
+    .auth-input:focus {
+      border-color: var(--orange);
+    }
+
+    .auth-btn {
+      background: var(--orange);
+      color: #000;
+      border: none;
+      font-family: "Oswald", "Shippori Mincho", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 8px 20px;
+      cursor: pointer;
+    }
+    .auth-btn:hover { filter: brightness(1.1); }
+    .auth-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    .auth-status {
+      margin-top: 14px;
+      min-height: 24px;
+      text-align: center;
+      font-family: "Oswald", sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.14em;
+      color: #ffd3a8;
+    }
+
+    .auth-status.granted {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .auth-status.denied {
+      color: var(--red);
+      font-weight: 700;
+      animation: blinkAlert 0.4s infinite alternate;
+    }
+
+    .auth-hint {
+      margin-top: 10px;
+      text-align: center;
+      font-family: "Oswald", sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: #7d4e24;
+    }
+
+    /* ===== ロックアウト演出 ===== */
+    .auth-overlay.lockdown {
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(230, 57, 40, 0.08) 0px,
+          rgba(230, 57, 40, 0.08) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        #160202;
+      animation: overlayAlert 0.8s infinite alternate;
+    }
+
+    @keyframes overlayAlert {
+      from { box-shadow: inset 0 0 60px rgba(230, 57, 40, 0.2); }
+      to   { box-shadow: inset 0 0 140px rgba(230, 57, 40, 0.6); }
+    }
+
+    .auth-panel.lockdown {
+      border-color: var(--red);
+      box-shadow: 0 0 50px rgba(230, 57, 40, 0.6);
+    }
+
+    .auth-panel.lockdown .hazard-bar {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--red) 0px,
+        var(--red) 12px,
+        #000 12px,
+        #000 24px
+      );
+      border-bottom-color: var(--red);
+    }
+
+    .auth-panel.lockdown .auth-title-jp {
+      color: var(--red);
+      animation: blinkAlert 0.45s infinite alternate;
+    }
+
+    .auth-panel.lockdown .auth-info-grid {
+      border-color: var(--red);
+      color: #ff6b5e;
+    }
+
+    .auth-panel.lockdown .auth-input,
+    .auth-panel.lockdown .auth-btn {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .auth-attempts {
+      margin-top: 8px;
+      text-align: center;
+      font-family: "Oswald", sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      color: #d98236;
+    }
+
+    .auth-attempts.warn {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    /* ===== メイン画面レイアウト ===== */
+    .frame {
+      width: 96%;
+      max-width: 1680px;
+      border: 3px solid var(--orange);
+      padding: 16px 24px 20px;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .frame.under-attack {
+      border-color: var(--red);
+      box-shadow: inset 0 0 90px rgba(230, 57, 40, 0.32);
+      animation: frameAlert 0.65s infinite alternate;
+    }
+
+    @keyframes frameAlert {
+      from { box-shadow: inset 0 0 40px rgba(230, 57, 40, 0.18); }
+      to   { box-shadow: inset 0 0 120px rgba(230, 57, 40, 0.5); }
+    }
+
+    .frame.restored {
+      border-color: var(--green);
+      box-shadow: inset 0 0 70px rgba(56, 201, 69, 0.22);
+    }
+
+    .eva-mincho {
+      font-family: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+      font-weight: 800;
+      display: inline-block;
+      transform: scaleX(0.92);
+      transform-origin: center;
+      white-space: nowrap;
+      -webkit-text-stroke: 1.8px currentColor;
+      paint-order: stroke fill;
+    }
+
+    /* ===== 上部ヘッダー ===== */
+    .header {
+      display: grid;
+      grid-template-columns: 240px 1fr 270px;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .header-box {
+      border-top: 3px solid var(--orange);
+      border-bottom: 3px solid var(--orange);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .header-box::before,
+    .header-box::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--orange);
+    }
+    .header-box::before { top: 4px; }
+    .header-box::after { bottom: 4px; }
+
+    .header-title {
+      font-size: 54px;
+      line-height: 1.05;
+      color: var(--orange);
+      letter-spacing: 0.08em;
+      transform: scaleX(0.82);
+      -webkit-text-stroke: 1.4px currentColor;
+    }
+
+    .prop-area {
+      border: 2px solid var(--orange);
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .prop-input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .prop-input {
+      flex: 1;
+      background: #0d0d0d;
+      border: 1px solid var(--orange-dim);
+      color: #ffd3a8;
+      font-family: "Shippori Mincho", "Yu Mincho", serif;
+      font-size: 18px;
+      font-weight: 700;
+      padding: 6px 10px;
+      outline: none;
+    }
+    .prop-input:focus {
+      border-color: var(--orange);
+    }
+
+    .btn-submit {
+      background: var(--orange);
+      color: #000;
+      border: none;
+      font-family: "Shippori Mincho", serif;
+      font-weight: 800;
+      font-size: 16px;
+      padding: 6px 18px;
+      cursor: pointer;
+    }
+    .btn-submit:disabled {
+      opacity: 0.45;
+      cursor: wait;
+    }
+
+    .prop-display {
+      font-family: "Shippori Mincho", "Yu Mincho", serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--orange);
+      text-align: center;
+      min-height: 26px;
+      letter-spacing: 0.02em;
+    }
+
+    /* ===== メイン盤面 ===== */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 240px 1fr 270px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .meta-col {
+      font-family: "Oswald", sans-serif;
+      font-size: 20px;
+      line-height: 1.45;
+      color: var(--orange);
+      padding-left: 4px;
+    }
+
+    .meta-code {
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .meta-prio {
+      cursor: pointer;
+    }
+
+    .meta-model {
+      margin-top: 6px;
+      font-size: 16px;
+      color: #ffd3a8;
+      letter-spacing: 0.03em;
+    }
+
+    .status-badge {
+      display: inline-block;
+      margin-top: 12px;
+      border: 1px solid var(--orange);
+      padding: 5px 10px;
+      font-size: 15px;
+      letter-spacing: 0.05em;
+      color: #ffd3a8;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .status-badge.alert {
+      border-color: var(--red);
+      background: rgba(230, 57, 40, 0.16);
+      color: #ff6b5e;
+      animation: blinkAlert 0.7s infinite alternate;
+    }
+
+    .status-badge.safe {
+      border-color: var(--green);
+      background: rgba(56, 201, 69, 0.16);
+      color: var(--green);
+    }
+
+    .btn-return-normal {
+      display: none;
+      margin-top: 10px;
+      width: 100%;
+      background: #141414;
+      color: #ffd83d;
+      border: 2px solid #ffd83d;
+      font-family: "Oswald", "Shippori Mincho", sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+    .btn-return-normal.active {
+      display: block;
+    }
+    .btn-return-normal:hover {
+      background: #ffd83d;
+      color: #000;
+    }
+
+    .btn-sound-toggle {
+      display: block;
+      margin-top: 10px;
+      width: 100%;
+      background: #0d0d0d;
+      color: var(--orange);
+      border: 1px solid var(--orange-dim);
+      font-family: "Oswald", sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .btn-sound-toggle:hover {
+      border-color: var(--orange);
+      background: #1a1006;
+    }
+
+    @keyframes blinkAlert {
+      from { opacity: 1; }
+      to { opacity: 0.45; }
+    }
+
+    /* 右 決議ボックス ＋ 第666プロテクト表示 */
+    .verdict-col {
+      position: relative;
+    }
+
+    .protect666-badge {
+      display: none;
+      position: absolute;
+      right: calc(100% + 14px);
+      top: 4px;
+      min-width: 196px;
+      border: 2px solid var(--teal-green);
+      border-radius: 6px;
+      background: rgba(0, 24, 18, 0.94);
+      color: var(--teal-green);
+      padding: 5px 12px 4px;
+      font-family: "Oswald", sans-serif;
+      box-shadow: 0 0 18px rgba(0, 224, 168, 0.35), inset 0 0 0 1px rgba(0, 224, 168, 0.25);
+      animation: blinkProtect 0.75s infinite alternate;
+      z-index: 10;
+    }
+
+    .protect666-badge.active {
+      display: block;
+    }
+
+    @keyframes blinkProtect {
+      from { opacity: 1; box-shadow: 0 0 22px rgba(0, 224, 168, 0.55); }
+      to   { opacity: 0.42; box-shadow: 0 0 4px rgba(0, 224, 168, 0.15); }
+    }
+
+    .protect666-top {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+      text-align: center;
+      border-bottom: 1.5px solid var(--teal-green);
+      padding-bottom: 3px;
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .protect666-bottom {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-align: right;
+      line-height: 1.1;
+      white-space: nowrap;
+    }
+
+    .verdict-box {
+      border: 3px solid var(--orange);
+      padding: 5px;
+      margin-top: 4px;
+      background: #000;
+    }
+
+    .verdict-inner {
+      height: 124px;
+      background: #000;
+      color: #f5b82e;
+      border: 2px solid #d4a62a;
+      box-shadow: inset 0 0 0 4px #000, inset 0 0 0 6px #8f6f1b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.25s, border-color 0.25s, color 0.25s;
+    }
+
+    .verdict-inner.approve {
+      background: var(--green);
+      color: var(--text-dark);
+      border-color: var(--green);
+      box-shadow: none;
+    }
+    .verdict-inner.reject {
+      background: var(--red);
+      color: var(--text-dark);
+      border-color: var(--red);
+      box-shadow: none;
+    }
+    .verdict-inner.thinking {
+      animation: verdictBlink 0.6s infinite alternate;
+    }
+    .verdict-inner.hack-alert {
+      background: #1a0202;
+      color: var(--red);
+      border-color: var(--red);
+      box-shadow: inset 0 0 0 4px #000, inset 0 0 0 6px #8f1d14;
+      animation: blinkAlert 0.35s infinite alternate;
+    }
+
+    @keyframes verdictBlink {
+      from {
+        color: #f7a21e;
+        border-color: #ffd83d;
+        box-shadow: inset 0 0 0 4px #000, inset 0 0 0 6px #d4b22f;
+      }
+      to {
+        color: #7d4e08;
+        border-color: #6e5912;
+        box-shadow: inset 0 0 0 4px #000, inset 0 0 0 6px #4a3c0c;
+      }
+    }
+
+    .verdict-text {
+      font-size: 62px;
+      line-height: 1;
+    }
+
+    .verdict-inner.thinking .verdict-text,
+    .verdict-inner.hack-alert .verdict-text {
+      font-size: 46px;
+      transform: scaleX(0.84);
+      -webkit-text-stroke: 1.5px currentColor;
+    }
+
+    .verdict-count {
+      font-family: "Oswald", sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 6px;
+      letter-spacing: 0.06em;
+    }
+
+    /* ===== 中央アラートポップアップ ===== */
+    .center-toast {
+      display: none;
+      position: fixed;
+      top: 32%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 9600;
+      border: 4px solid var(--red);
+      background: rgba(24, 0, 0, 0.96);
+      color: var(--red);
+      font-family: "Oswald", "Shippori Mincho", sans-serif;
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      padding: 20px 46px;
+      text-align: center;
+      box-shadow: 0 0 48px rgba(230, 57, 40, 0.68);
+      animation: blinkAlert 0.3s infinite alternate;
+      pointer-events: none;
+    }
+    .center-toast.active {
+      display: block;
+    }
+    .center-toast-sub {
+      display: block;
+      font-size: 18px;
+      color: #ffd3a8;
+      letter-spacing: 0.1em;
+      margin-top: 4px;
+    }
+
+    /* ===== 中央3機トライアングル ===== */
+    .magi-stage {
+      position: relative;
+      width: 100%;
+      max-width: 660px;
+      height: 465px;
+      margin: 0 auto;
+    }
+
+    .node {
+      position: absolute;
+      width: 220px;
+      height: 215px;
+      background: var(--blue);
+      color: #e8f4ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.25s, filter 0.2s;
+      padding: 12px;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .node:hover { filter: brightness(1.08); }
+
+    .hack-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .node-name,
+    .node-vote {
+      position: relative;
+      z-index: 3;
+    }
+
+    .node-balthasar {
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      clip-path: polygon(0 0, 100% 0, 100% 80%, 72% 100%, 28% 100%, 0 80%);
+      justify-content: flex-start;
+      padding-top: 22px;
+    }
+
+    .node-casper {
+      bottom: 0;
+      left: 16px;
+      width: 245px;
+      height: 220px;
+      clip-path: polygon(0 0, 72% 0, 100% 24%, 100% 100%, 0 100%);
+      justify-content: flex-end;
+      padding-bottom: 18px;
+    }
+
+    .node-melchior {
+      bottom: 0;
+      right: 16px;
+      width: 245px;
+      height: 220px;
+      clip-path: polygon(28% 0, 100% 0, 100% 100%, 0 100%, 0 24%);
+      justify-content: flex-end;
+      padding-bottom: 18px;
+    }
+
+    .node.approve { background: var(--green); color: var(--text-dark); }
+    .node.reject  { background: var(--red);   color: var(--text-dark); }
+
+    .node.thinking {
+      animation: thinkingBlink 0.55s infinite alternate;
+    }
+    @keyframes thinkingBlink {
+      from { background-color: #0d47a1; box-shadow: inset 0 0 20px rgba(41, 182, 246, 0.25); }
+      to   { background-color: #29b6f6; color: #02101a; }
+    }
+
+    .node-name {
+      font-family: "Oswald", sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+    }
+
+    .node-vote {
+      font-size: 66px;
+      line-height: 1;
+      margin: 14px 0;
+    }
+
+    .node-balthasar .node-vote { margin-top: 26px; }
+    .node-casper .node-vote,
+    .node-melchior .node-vote { margin-bottom: 20px; }
+
+    .connector {
+      position: absolute;
+      background: var(--orange);
+      height: 10px;
+      border-radius: 1px;
+    }
+    .conn-left {
+      width: 34px;
+      top: 226px;
+      left: 205px;
+      transform: rotate(-42deg);
+    }
+    .conn-right {
+      width: 34px;
+      top: 226px;
+      right: 205px;
+      transform: rotate(42deg);
+    }
+    .conn-bottom {
+      width: 96px;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .center-magi {
+      position: absolute;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: "Shippori Mincho", "Times New Roman", serif;
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--orange);
+    }
+
+    /* ===== タイピング防衛コンソール ===== */
+    .hack-console {
+      display: none;
+      border: 3px solid var(--red);
+      background: rgba(8, 0, 0, 0.96);
+      padding: 14px 20px 18px;
+      box-shadow: 0 0 32px rgba(230, 57, 40, 0.4);
+    }
+
+    .hack-console.active { display: block; }
+
+    .hack-console-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--red);
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      font-family: "Oswald", sans-serif;
+      letter-spacing: 0.1em;
+    }
+
+    .hack-console-title {
+      color: var(--red);
+      font-size: 20px;
+      font-weight: 700;
+      animation: blinkAlert 0.6s infinite alternate;
+    }
+
+    .hack-timer {
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffd83d;
+    }
+    .hack-timer.danger {
+      color: var(--red);
+      animation: blinkAlert 0.25s infinite alternate;
+    }
+
+    .hack-target-box {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 21px;
+      line-height: 1.5;
+      letter-spacing: 0.04em;
+      background: #0d0202;
+      border: 1px solid #8f1d14;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      word-break: break-all;
+      user-select: none;
+    }
+
+    .char-ok { color: var(--green); }
+    .char-ng { color: #fff; background: var(--red); }
+    .char-cur { border-bottom: 3px solid #ffd83d; color: #ffd3a8; }
+    .char-rem { color: #a8645c; }
+
+    .hack-input {
+      width: 100%;
+      background: #000;
+      border: 2px solid var(--red);
+      color: #ffd3a8;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 20px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    .hack-input.penalty {
+      border-color: #fff;
+      background: #420808;
+      animation: authShake 0.25s ease;
+    }
+
+    .hack-meta-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-family: "Oswald", sans-serif;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: #ff9c92;
+    }
+
+    /* ===== 逆ハッキング用コンソール ===== */
+    .rev-console {
+      display: none;
+      border: 3px solid var(--red);
+      background: rgba(16, 2, 2, 0.96);
+      padding: 14px 20px 18px;
+      box-shadow: 0 0 34px rgba(230, 57, 40, 0.4);
+    }
+
+    .rev-console.active { display: block; }
+
+    .rev-console-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--red);
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      font-family: "Oswald", sans-serif;
+      letter-spacing: 0.1em;
+    }
+
+    .rev-title {
+      color: var(--red);
+      font-size: 20px;
+      font-weight: 700;
+      animation: blinkAlert 0.65s infinite alternate;
+    }
+
+    .rev-stage-info {
+      font-size: 18px;
+      color: #ffd83d;
+      font-weight: 700;
+    }
+
+    .sync-track {
+      position: relative;
+      width: 100%;
+      height: 44px;
+      background: #1a0404;
+      border: 2px solid var(--red);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .sync-track.paused {
+      opacity: 0.45;
+      border-color: #8f1d14;
+    }
+
+    .sync-target {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(56, 201, 69, 0.45);
+      border-left: 2px solid var(--green);
+      border-right: 2px solid var(--green);
+    }
+
+    .sync-cursor {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 8px;
+      background: #ffffff;
+      box-shadow: 0 0 12px #ffd83d;
+      transform: translateX(-50%);
+    }
+
+    .rev-controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rev-btn {
+      font-family: "Oswald", "Shippori Mincho", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 8px 22px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .rev-btn-sync {
+      background: var(--red);
+      color: #000;
+      flex: 1;
+    }
+    .rev-btn-sync:hover:not(:disabled) { filter: brightness(1.15); }
+    .rev-btn-sync:disabled { opacity: 0.35; cursor: wait; }
+
+    .rev-btn-cancel {
+      background: #140505;
+      color: #ff9c92;
+      border: 1px solid var(--red);
+    }
+    .rev-btn-cancel:hover { background: #3b0d0a; }
+
+    .rev-status-msg {
+      margin-top: 8px;
+      font-family: "Oswald", sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      color: #ffd3a8;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ===== 逆ハッキング成功後：1回限り強制書き換えパネル ===== */
+    .override-panel {
+      display: none;
+      border: 3px solid #ffd83d;
+      background: rgba(16, 12, 0, 0.96);
+      padding: 14px 20px 18px;
+      box-shadow: 0 0 32px rgba(255, 216, 61, 0.3);
+    }
+
+    .override-panel.active { display: block; }
+
+    .override-head {
+      font-family: "Oswald", "Shippori Mincho", sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffd83d;
+      border-bottom: 2px solid #ffd83d;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      letter-spacing: 0.08em;
+    }
+
+    .override-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .override-card {
+      border: 1px solid #ffd83d;
+      background: #0a0a0a;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .override-card-title {
+      font-family: "Oswald", sans-serif;
+      font-size: 18px;
+      color: #ffd3a8;
+      margin-bottom: 8px;
+    }
+
+    .override-toggle {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .ov-btn {
+      flex: 1;
+      padding: 6px 0;
+      border: 1px solid #555;
+      background: #141414;
+      color: #aaa;
+      font-family: "Shippori Mincho", sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .ov-btn.sel-approve {
+      background: var(--green);
+      color: #000;
+      border-color: var(--green);
+    }
+
+    .ov-btn.sel-reject {
+      background: var(--red);
+      color: #000;
+      border-color: var(--red);
+    }
+
+    .override-apply-btn {
+      width: 100%;
+      background: #ffd83d;
+      color: #000;
+      border: none;
+      font-family: "Oswald", "Shippori Mincho", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 10px;
+      cursor: pointer;
+    }
+    .override-apply-btn:hover { filter: brightness(1.1); }
+
+    /* ===== ゲームオーバーオーバーレイ ===== */
+    .gameover-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(230, 57, 40, 0.14) 0px,
+          rgba(230, 57, 40, 0.14) 2px,
+          rgba(0, 0, 0, 0.92) 2px,
+          rgba(0, 0, 0, 0.92) 6px
+        );
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 18px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .gameover-overlay.active { display: flex; }
+
+    .gameover-jp {
+      font-size: 72px;
+      color: var(--red);
+      letter-spacing: 0.18em;
+      animation: blinkAlert 0.45s infinite alternate;
+    }
+
+    .gameover-en {
+      font-family: "Oswald", sans-serif;
+      font-size: 26px;
+      letter-spacing: 0.22em;
+      color: #ffd3a8;
+    }
+
+    .gameover-btn {
+      margin-top: 10px;
+      background: var(--red);
+      color: #000;
+      border: 2px solid #ff9c92;
+      font-family: "Oswald", "Shippori Mincho", sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      padding: 10px 28px;
+      cursor: pointer;
+    }
+    .gameover-btn:hover { filter: brightness(1.15); }
+
+    /* ===== 下部：総合理由・詳細・参考資料 ===== */
+    .lower-panel {
+      border-top: 2px solid var(--orange);
+      padding-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      user-select: text;
+    }
+
+    .info-box {
+      border: 1px solid var(--orange-dim);
+      padding: 10px 14px;
+      background: #080808;
+      font-family: "Shippori Mincho", "Yu Mincho", sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+      color: #ffdfc2;
+    }
+
+    .info-box h3 {
+      font-family: "Oswald", "Shippori Mincho", sans-serif;
+      font-size: 16px;
+      color: var(--orange);
+      border-bottom: 1px solid var(--orange-dim);
+      padding-bottom: 4px;
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    .detail-label {
+      color: var(--orange);
+      font-weight: 700;
+      margin-top: 6px;
+      display: block;
+    }
+
+    .pre-wrap {
+      white-space: pre-wrap;
+      font-size: 12.5px;
+      color: #e6c6a8;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <!-- 起動確認オーバーレイ（音声解禁用） -->
+  <div id="bootOverlay" class="boot-overlay">
+    <div class="boot-panel">
+      <div class="hazard-bar"></div>
+      <div class="boot-msg">
+        MAGIへの認証を開始しますか？
+        <div class="boot-sub">INITIALIZE TERMINAL &amp; AUDIO SYSTEM</div>
+      </div>
+      <button id="bootBtn" class="boot-btn" onclick="startAuthSequence()">認証開始</button>
+    </div>
+  </div>
+
+  <!-- 起動時 EVA風 認証オーバーレイ -->
+  <div id="authOverlay" class="auth-overlay">
+    <div id="authPanel" class="auth-panel">
+      <div class="hazard-bar"></div>
+      <div class="auth-body">
+        <div class="auth-top-meta">
+          <span>NERV // MAGI_TERMINAL_01</span>
+          <span>SECURITY: LEVEL AAA</span>
+        </div>
+
+        <div class="auth-title-wrap">
+          <div id="authTitleJp" class="eva-mincho auth-title-jp">認証</div>
+          <div id="authTitleEn" class="auth-title-en">AUTHENTICATION REQUIRED</div>
+        </div>
+
+        <div class="auth-info-grid">
+          <div>SYSTEM : MAGI_SYS</div>
+          <div>NODE : 3 UNITS</div>
+          <div>CODE : 954</div>
+          <div>STATUS : LOCKED</div>
+        </div>
+
+        <label for="authPassword" class="auth-input-label">ACCESS CODE / PASSWORD</label>
+        <div class="auth-input-row">
+          <input id="authPassword" class="auth-input" type="password" placeholder="••••••••" autocomplete="off" />
+          <button id="authBtn" class="auth-btn" onclick="verifyAuth()">ACCESS</button>
+        </div>
+
+        <div id="authStatus" class="auth-status">ENTER PASSWORD TO ESTABLISH LINK</div>
+        <div id="authAttempts" class="auth-attempts">ATTEMPTS : 0 / 3</div>
+        <div class="auth-hint">DEFAULT PASS : magi （Esc で全画面解除）</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中央アラートポップアップ -->
+  <div id="centerToast" class="center-toast">
+    <span id="centerToastMain">ACCESS BLOCKED</span>
+    <span id="centerToastSub" class="center-toast-sub"></span>
+  </div>
+
+  <!-- ゲームオーバーオーバーレイ -->
+  <div id="gameOverOverlay" class="gameover-overlay">
+    <div class="eva-mincho gameover-jp">全機陥落</div>
+    <div class="gameover-en">SYSTEM COMPROMISED // MAGI HIJACKED (GAME OVER)</div>
+    <button class="gameover-btn" onclick="rebootFromHack()">REBOOT MAGI SYSTEM</button>
+  </div>
+
+  <!-- メイン MAGI 画面 -->
+  <div id="mainFrame" class="frame">
+    <div class="header">
+      <div class="header-box">
+        <span class="eva-mincho header-title">提訴</span>
+      </div>
+
+      <div class="prop-area">
+        <div class="prop-input-row">
+          <input id="questionInput" class="prop-input" type="text" placeholder="議題を入力（例：週休3日制は導入すべきか）" />
+          <button id="submitBtn" class="btn-submit" onclick="startDeliberation()">審議開始</button>
+        </div>
+        <div id="propDisplay" class="prop-display"></div>
+      </div>
+
+      <div class="header-box">
+        <span class="eva-mincho header-title">決議</span>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="meta-col">
+        <div id="metaCode" class="meta-code" title="3回クリックで侵食イベント発動">CODE : 954</div>
+        <div id="metaFile">FILE : MAGI_SYS</div>
+        <div id="metaExt">EXTENTION : 5766</div>
+        <div id="metaEx">EX_MODE : OFF</div>
+        <div id="metaPrio" class="meta-prio" title="3回クリックで第666プロテクト解除">PRIORITY : AAA</div>
+        <div id="metaModel" class="meta-model">MODEL : CLOUD-GEMINI</div>
+        <div id="convertMode" style="margin-top:4px; font-size:16px; color:#ffd3a8;">CONVERT : STANDBY</div>
+        <div id="statusBadge" class="status-badge">STATUS: STANDBY</div>
+        <button id="btnReturnNormal" class="btn-return-normal" onclick="rebootFromHack()">SYSTEM RESTORE (30s)</button>
+        <button id="soundToggleBtn" class="btn-sound-toggle" onclick="MagiSound.toggleMute()">SOUND : ON</button>
+      </div>
+
+      <div class="magi-stage">
+        <div id="node-BALTHASAR-2" class="node node-balthasar" onclick="selectNode('BALTHASAR-2')">
+          <canvas id="canvas-BALTHASAR-2" class="hack-canvas" width="220" height="215"></canvas>
+          <div class="node-name">BALTHASAR・2</div>
+          <div id="vote-BALTHASAR-2" class="eva-mincho node-vote">待機</div>
+        </div>
+
+        <div id="node-CASPER-3" class="node node-casper" onclick="selectNode('CASPER-3')">
+          <canvas id="canvas-CASPER-3" class="hack-canvas" width="245" height="220"></canvas>
+          <div class="node-name">CASPER・3</div>
+          <div id="vote-CASPER-3" class="eva-mincho node-vote">待機</div>
+        </div>
+
+        <div id="node-MELCHIOR-1" class="node node-melchior" onclick="selectNode('MELCHIOR-1')">
+          <canvas id="canvas-MELCHIOR-1" class="hack-canvas" width="245" height="220"></canvas>
+          <div class="node-name">MELCHIOR・1</div>
+          <div id="vote-MELCHIOR-1" class="eva-mincho node-vote">待機</div>
+        </div>
+
+        <div class="connector conn-left"></div>
+        <div class="connector conn-right"></div>
+        <div class="connector conn-bottom"></div>
+        <div class="center-magi">MAGI</div>
+      </div>
+
+      <div class="verdict-col">
+        <div id="protect666Badge" class="protect666-badge">
+          <div class="protect666-top">PROTECT NO. 666</div>
+          <div id="protect666Sec" class="protect666-bottom">62 sec</div>
+        </div>
+
+        <div class="verdict-box">
+          <div id="verdictInner" class="verdict-inner">
+            <div id="verdictText" class="eva-mincho verdict-text">待機</div>
+            <div id="verdictCount" class="verdict-count">APPROVE 0 / REJECT 0</div>
+          </div>
+        </div>
+        <div id="linkAlert" class="status-badge alert" style="display:none; margin-top:12px;">
+          [ERROR: LINK LOST]<br />
+          外部DB接続不能。<br />
+          モデル知識のみで続行中。
+        </div>
+      </div>
+    </div>
+
+    <!-- タイピング防衛コンソール -->
+    <div id="hackConsole" class="hack-console">
+      <div class="hack-console-head">
+        <div class="hack-console-title">EMERGENCY // COUNTER-PROGRAM INPUT (CASPER-3 LAST BLOCK)</div>
+        <div id="hackTimer" class="hack-timer">TIME : 30.0s</div>
+      </div>
+      <div id="hackTargetBox" class="hack-target-box"></div>
+      <input id="hackInput" class="hack-input" type="text" placeholder="上に表示されたコマンドを正確に入力してください（ミスで時間減少）" autocomplete="off" spellcheck="false" />
+      <div class="hack-meta-row">
+        <span id="hackProgress">PROGRESS : 0%</span>
+        <span id="hackMistakes">MISS : 0 (-2.0s / MISS)</span>
+      </div>
+    </div>
+
+    <!-- 逆ハッキング用コンソール -->
+    <div id="revConsole" class="rev-console">
+      <div class="rev-console-head">
+        <div class="rev-title">EMERGENCY // OVERRIDE TIMING SYNCHRONIZATION</div>
+        <div id="revStageInfo" class="rev-stage-info">STAGE 1 / 4 : MELCHIOR-1</div>
+      </div>
+      <div id="syncTrack" class="sync-track">
+        <div id="syncTarget" class="sync-target"></div>
+        <div id="syncCursor" class="sync-cursor"></div>
+      </div>
+      <div class="rev-controls">
+        <button id="revSyncBtn" class="rev-btn rev-btn-sync" onclick="attemptSync()">SYNC [SPACE]</button>
+        <button class="rev-btn rev-btn-cancel" onclick="cancelReverseHack()">CANCEL</button>
+      </div>
+      <div class="rev-status-msg">
+        <span id="revHint">緑のゾーンで [SPACE] キー または SYNC ボタン</span>
+        <span id="revFailCount">MISS : 0 / 3 (4回目で強制終了)</span>
+      </div>
+    </div>
+
+    <!-- 逆ハッキング成功後：1回限り強制書き換えパネル -->
+    <div id="overridePanel" class="override-panel">
+      <div class="override-head">OVERRIDE COMPLETE // 各機体の判定を1回限りで自由に書き換え可能</div>
+      <div class="override-grid">
+        <div class="override-card">
+          <div class="override-card-title">MELCHIOR・1</div>
+          <div class="override-toggle">
+            <button id="ov-MELCHIOR-1-approve" class="ov-btn sel-approve" onclick="setOverrideVote('MELCHIOR-1','承認')">承認</button>
+            <button id="ov-MELCHIOR-1-reject" class="ov-btn" onclick="setOverrideVote('MELCHIOR-1','否認')">否認</button>
+          </div>
+        </div>
+        <div class="override-card">
+          <div class="override-card-title">BALTHASAR・2</div>
+          <div class="override-toggle">
+            <button id="ov-BALTHASAR-2-approve" class="ov-btn sel-approve" onclick="setOverrideVote('BALTHASAR-2','承認')">承認</button>
+            <button id="ov-BALTHASAR-2-reject" class="ov-btn" onclick="setOverrideVote('BALTHASAR-2','否認')">否認</button>
+          </div>
+        </div>
+        <div class="override-card">
+          <div class="override-card-title">CASPER・3</div>
+          <div class="override-toggle">
+            <button id="ov-CASPER-3-approve" class="ov-btn sel-approve" onclick="setOverrideVote('CASPER-3','承認')">承認</button>
+            <button id="ov-CASPER-3-reject" class="ov-btn" onclick="setOverrideVote('CASPER-3','否認')">否認</button>
+          </div>
+        </div>
+      </div>
+      <button class="override-apply-btn" onclick="applyOverrideVotes()">決議を強制適用（EXECUTE OVERRIDE）</button>
+    </div>
+
+    <!-- 下部：総合理由 ＆ 選択した機体の詳細 -->
+    <div class="lower-panel">
+      <div class="info-box">
+        <h3>総合理由 / 決議詳細</h3>
+        <div id="overallShort">提訴内容を入力して「審議開始」を押してください。</div>
+        <span class="detail-label" id="overallDetailLabel" style="display:none;">【詳細】</span>
+        <div id="overallDetail"></div>
+        <details style="margin-top:10px;">
+          <summary style="cursor:pointer; color:var(--orange); font-weight:700;">参考資料・システムログを表示</summary>
+          <div id="searchContextBox" class="pre-wrap" style="margin-top:6px;"></div>
+        </details>
+      </div>
+
+      <div class="info-box">
+        <h3 id="nodeDetailTitle">機体詳細（各パネルをクリックして切替）</h3>
+        <div id="nodeDetailBody">審議完了後、各機体パネルをクリックすると「1文要約・賛成根拠・反対根拠・詳細」が表示されます。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ダッキング時のBGM音量倍率（0.4 = 通常の40%）
+    const BGM_DUCK_RATIO = 0.4;
+
+    // ===== ハイブリッド・サウンドエンジン（ファイル優先 → なければ合成音） =====
+    const SOUND_FILES = {
+      start:     { src: "/static/sounds/start.mp3",      volume: 0.65, loop: false },
+      bgm:       { src: "/static/sounds/bgm.m4a",        volume: 0.25, loop: true  },
+      authOk:    { src: "/static/sounds/auth_ok.m4a",    volume: 0.65, loop: false },
+      authNg:    { src: "/static/sounds/auth_ng.mp3",    volume: 0.65, loop: false },
+      authAlarm: { src: "/static/sounds/auth_alarm.mp3", volume: 0.45, loop: true, duck: true },
+      alarm:     { src: "/static/sounds/alarm.mp3",      volume: 0.45, loop: true, duck: true },
+      complete:  { src: "/static/sounds/complete.mp3",   volume: 0.65, loop: false },
+      typeKey:   { src: "/static/sounds/type_key.mp3",   volume: 0.45, loop: false },
+      protect:   { src: "/static/sounds/protect.mp3",    volume: 0.65, loop: false },
+      typeMiss:  { src: null, volume: 0.5,  loop: false },
+      syncHit:   { src: null, volume: 0.55, loop: false },
+      syncMiss:  { src: null, volume: 0.55, loop: false },
+      voteOk:    { src: null, volume: 0.5,  loop: false },
+      voteNg:    { src: null, volume: 0.5,  loop: false },
+      purgeOk:   { src: null, volume: 0.6,  loop: false }
+    };
+
+    const THINKING_BEEP = {
+      type: "sine",
+      freq: 1930,
+      duration: 0.05,
+      interval: 200,
+      volume: 0.02
+    };
+
+    const MagiSound = {
+      ctx: null,
+      muted: false,
+      audios: {},
+      fileReady: {},
+      thinkTimer: null,
+      bgmDuckers: new Set(),
+
+      updateBgmVolume() {
+        const bgm = this.audios.bgm;
+        if (!bgm) return;
+        const base = SOUND_FILES.bgm.volume;
+        bgm.volume = this.bgmDuckers.size > 0 ? base * BGM_DUCK_RATIO : base;
+      },
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+        if (Object.keys(this.audios).length === 0) {
+          Object.entries(SOUND_FILES).forEach(([key, cfg]) => {
+            if (!cfg.src) {
+              this.fileReady[key] = false;
+              return;
+            }
+            const a = new Audio(cfg.src);
+            a.volume = cfg.volume;
+            a.loop = !!cfg.loop;
+            a.preload = "auto";
+            a.addEventListener("canplaythrough", () => { this.fileReady[key] = true; }, { once: true });
+            a.addEventListener("error", () => { this.fileReady[key] = false; }, { once: true });
+            if (cfg.duck) {
+              a.addEventListener("ended", () => {
+                this.bgmDuckers.delete(key);
+                this.updateBgmVolume();
+              });
+            }
+            this.audios[key] = a;
+          });
+        }
+      },
+
+      toggleMute() {
+        this.muted = !this.muted;
+        const btn = document.getElementById("soundToggleBtn");
+        if (btn) btn.textContent = `SOUND : ${this.muted ? "OFF" : "ON"}`;
+        Object.values(this.audios).forEach((a) => { a.muted = this.muted; });
+        if (this.muted) this.stopThinkingBeep();
+      },
+
+      beep(freq = 880, duration = 0.08, type = "square", volume = 0.08, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      },
+
+      play(key, fallbackFn, restart = true) {
+        this.init();
+        if (this.muted) return;
+        const a = this.audios[key];
+        const cfg = SOUND_FILES[key];
+        if (a && this.fileReady[key] !== false) {
+          if (restart && !a.loop) a.currentTime = 0;
+          if (cfg && cfg.duck) {
+            this.bgmDuckers.add(key);
+            this.updateBgmVolume();
+          }
+          a.play().catch(() => {
+            if (cfg && cfg.duck) {
+              this.bgmDuckers.delete(key);
+              this.updateBgmVolume();
+            }
+            if (fallbackFn) fallbackFn();
+          });
+        } else if (fallbackFn) {
+          fallbackFn();
+        }
+      },
+
+      stop(key) {
+        const a = this.audios[key];
+        if (a) {
+          a.pause();
+          a.currentTime = 0;
+        }
+        if (this.bgmDuckers.delete(key)) {
+          this.updateBgmVolume();
+        }
+      },
+
+      playStart() {
+        this.play("start", () => {
+          this.beep(880, 0.08, "sine", 0.07, 0);
+          this.beep(1174, 0.14, "sine", 0.07, 0.08);
+        });
+      },
+
+      startBgm() {
+        this.play("bgm", null, false);
+      },
+
+      startAuthAlarm() {
+        this.play("authAlarm", () => {
+          this.beep(660, 0.25, "sawtooth", 0.07, 0);
+          this.beep(440, 0.25, "sawtooth", 0.07, 0.28);
+        }, false);
+      },
+      stopAuthAlarm() {
+        this.stop("authAlarm");
+      },
+
+      startAlarm() {
+        this.play("alarm", () => {
+          this.beep(660, 0.25, "sawtooth", 0.07, 0);
+          this.beep(440, 0.25, "sawtooth", 0.07, 0.28);
+        }, false);
+      },
+      stopAlarm() {
+        this.stop("alarm");
+      },
+
+      startThinkingBeep() {
+        this.stopThinkingBeep();
+        this.init();
+        const fire = () => {
+          if (this.muted) return;
+          this.beep(
+            THINKING_BEEP.freq,
+            THINKING_BEEP.duration,
+            THINKING_BEEP.type,
+            THINKING_BEEP.volume,
+            0
+          );
+        };
+        fire();
+        this.thinkTimer = setInterval(fire, THINKING_BEEP.interval);
+      },
+      stopThinkingBeep() {
+        clearInterval(this.thinkTimer);
+        this.thinkTimer = null;
+      },
+
+      playComplete() {
+        this.play("complete", () => {
+          this.beep(880, 0.12, "triangle", 0.1, 0);
+          this.beep(1320, 0.24, "triangle", 0.1, 0.13);
+        });
+      },
+
+      playAuthOk() {
+        this.play("authOk", () => {
+          this.beep(784, 0.09, "sine", 0.08, 0);
+          this.beep(1046, 0.18, "sine", 0.08, 0.1);
+        });
+      },
+      playAuthNg() {
+        this.play("authNg", () => {
+          this.beep(220, 0.18, "sawtooth", 0.09, 0);
+          this.beep(180, 0.22, "sawtooth", 0.09, 0.16);
+        });
+      },
+
+      playVote(isApprove) {
+        if (isApprove) {
+          this.play("voteOk", () => this.beep(988, 0.1, "triangle", 0.07));
+        } else {
+          this.play("voteNg", () => this.beep(330, 0.14, "square", 0.06));
+        }
+      },
+
+      playTypeKey() {
+        this.play("typeKey", () => this.beep(1200, 0.025, "square", 0.025));
+      },
+      playTypeMiss() {
+        this.play("typeMiss", () => this.beep(190, 0.14, "sawtooth", 0.08));
+      },
+
+      playSyncHit() {
+        this.play("syncHit", () => {
+          this.beep(1046, 0.08, "triangle", 0.08, 0);
+          this.beep(1568, 0.14, "triangle", 0.08, 0.08);
+        });
+      },
+      playSyncMiss() {
+        this.play("syncMiss", () => {
+          this.beep(260, 0.15, "sawtooth", 0.09, 0);
+          this.beep(170, 0.2, "sawtooth", 0.09, 0.12);
+        });
+      },
+
+      playProtect() {
+        this.play("protect", () => {
+          this.beep(660, 0.09, "sine", 0.07, 0);
+          this.beep(880, 0.09, "sine", 0.07, 0.1);
+          this.beep(1320, 0.22, "sine", 0.07, 0.2);
+        });
+      },
+      playPurgeOk() {
+        this.play("purgeOk", () => {
+          this.beep(523, 0.1, "triangle", 0.08, 0);
+          this.beep(659, 0.1, "triangle", 0.08, 0.1);
+          this.beep(1046, 0.26, "triangle", 0.09, 0.2);
+        });
+      }
+    };
+
+    function startAuthSequence() {
+      MagiSound.init();
+      MagiSound.playStart();
+      MagiSound.startBgm();
+
+      const boot = document.getElementById("bootOverlay");
+      boot.classList.add("fade-out");
+      setTimeout(() => {
+        boot.style.display = "none";
+        document.getElementById("authPassword").focus();
+      }, 350);
+    }
+
+    const AUTH_PASS = "magi";
+    const MAX_ATTEMPTS = 3;
+    const LOCKOUT_SECONDS = 15;
+
+    const HACK_CONFIG = {
+      timeLimit: 30.0,
+      missPenalty: 2.0,
+      gridCols: 28,
+      gridRows: 24,
+      erodeDurationMs: 3000,
+      protect666Seconds: 62,
+      autoReturnSeconds: 30,
+      command: "@MAGI(MELCHIOR,BALTHASAR,CASPER) f/MODE=Protect666"
+    };
+
+    const REV_STAGES = [
+      { stage: 1, node: "MELCHIOR-1",  leaveLast: false, label: "STAGE 1 / 4 : MELCHIOR-1",           targetWidth: 26, speed: 0.95, requiredHits: 1 },
+      { stage: 2, node: "BALTHASAR-2", leaveLast: false, label: "STAGE 2 / 4 : BALTHASAR-2",          targetWidth: 20, speed: 1.35, requiredHits: 1 },
+      { stage: 3, node: "CASPER-3",    leaveLast: true,  label: "STAGE 3 / 4 : CASPER-3 (LAST BLOCK)", targetWidth: 15, speed: 1.75, requiredHits: 1 },
+      { stage: 4, node: "CASPER-3",    leaveLast: false, label: "STAGE 4 / 4 : FINAL CORE BREACH",    targetWidth: 11, speed: 2.25, requiredHits: 2 }
+    ];
+
+    let failCount = 0;
+    let isLocked = false;
+    let lockoutTimer = null;
+
+    let protect666Active = false;
+    let protect666Remaining = 0;
+    let protect666TimerId = null;
+    let centerToastTimer = null;
+    let prioClickCount = 0;
+    let prioClickTimer = null;
+
+    let autoReturnTimerId = null;
+    let autoReturnRemaining = 0;
+
+    let simTimers = [];
+    function clearSimTimers() {
+      simTimers.forEach((id) => clearTimeout(id));
+      simTimers = [];
+    }
+
+    document.getElementById("authPassword").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") verifyAuth();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (isLocked && e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        unlockAuth();
+        return;
+      }
+
+      if (document.getElementById("authOverlay").style.display === "none") {
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "h") {
+          e.preventDefault();
+          startHackEvent();
+          return;
+        }
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "u") {
+          e.preventDefault();
+          if (protect666Active) {
+            clearProtect666("MANUAL RELEASE (KEY)");
+          }
+          return;
+        }
+        if (revActive && !revPaused && e.code === "Space") {
+          e.preventDefault();
+          attemptSync();
+        }
+      }
+    });
+
+    document.getElementById("metaPrio").addEventListener("click", () => {
+      prioClickCount++;
+      clearTimeout(prioClickTimer);
+      prioClickTimer = setTimeout(() => { prioClickCount = 0; }, 1000);
+      if (prioClickCount >= 3) {
+        prioClickCount = 0;
+        if (protect666Active) {
+          clearProtect666("MANUAL RELEASE (CLICK)");
+        }
+      }
+    });
+
+    function showCenterToast(mainText, subText, durationMs = 1500) {
+      const toast = document.getElementById("centerToast");
+      document.getElementById("centerToastMain").textContent = mainText;
+      document.getElementById("centerToastSub").textContent = subText || "";
+      toast.classList.add("active");
+      clearTimeout(centerToastTimer);
+      centerToastTimer = setTimeout(() => {
+        toast.classList.remove("active");
+      }, durationMs);
+    }
+
+    function showAccessBlocked() {
+      showCenterToast("ACCESS BLOCKED", "", 1500);
+      MagiSound.playAuthNg();
+      appendLog("[BLOCKED] ACCESS BLOCKED (PROTECT NO. 666)");
+    }
+
+    function stopAutoReturnTimer() {
+      clearInterval(autoReturnTimerId);
+      autoReturnTimerId = null;
+      document.getElementById("btnReturnNormal").classList.remove("active");
+    }
+
+    function startAutoReturnTimer() {
+      stopAutoReturnTimer();
+      autoReturnRemaining = HACK_CONFIG.autoReturnSeconds;
+      const btn = document.getElementById("btnReturnNormal");
+      btn.classList.add("active");
+      btn.textContent = `SYSTEM RESTORE (${autoReturnRemaining}s)`;
+
+      autoReturnTimerId = setInterval(() => {
+        autoReturnRemaining--;
+        if (autoReturnRemaining <= 0) {
+          stopAutoReturnTimer();
+          rebootFromHack();
+        } else {
+          btn.textContent = `SYSTEM RESTORE (${autoReturnRemaining}s)`;
+        }
+      }, 1000);
+    }
+
+    function startProtect666(reasonText, playSound = true) {
+      clearInterval(protect666TimerId);
+      protect666Active = true;
+      protect666Remaining = HACK_CONFIG.protect666Seconds;
+
+      const badge = document.getElementById("protect666Badge");
+      const secEl = document.getElementById("protect666Sec");
+      badge.classList.add("active");
+      secEl.textContent = `${protect666Remaining} sec`;
+      if (playSound) MagiSound.playProtect();
+      appendLog(`[PROTECT] PROTECT NO. 666 展開 (${reasonText || "DEFENSE ACTIVE"})`);
+
+      protect666TimerId = setInterval(() => {
+        protect666Remaining--;
+        if (protect666Remaining <= 0) {
+          clearProtect666("EXPIRED");
+        } else {
+          secEl.textContent = `${protect666Remaining} sec`;
+        }
+      }, 1000);
+    }
+
+    function clearProtect666(reasonText) {
+      clearInterval(protect666TimerId);
+      protect666Active = false;
+      protect666Remaining = 0;
+      document.getElementById("protect666Badge").classList.remove("active");
+      appendLog(`[PROTECT] PROTECT NO. 666 解除 (${reasonText || "OFF"})`);
+    }
+
+    function verifyAuth() {
+      if (isLocked) return;
+
+      const input = document.getElementById("authPassword");
+      const panel = document.getElementById("authPanel");
+      const overlay = document.getElementById("authOverlay");
+      const status = document.getElementById("authStatus");
+      const attemptsEl = document.getElementById("authAttempts");
+      const titleJp = document.getElementById("authTitleJp");
+      const titleEn = document.getElementById("authTitleEn");
+      const btn = document.getElementById("authBtn");
+
+      if (input.value === AUTH_PASS) {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+
+        failCount = 0;
+        panel.classList.remove("denied", "lockdown");
+        overlay.classList.remove("lockdown");
+        panel.classList.add("granted");
+        status.className = "auth-status granted";
+        status.textContent = "ACCESS GRANTED // INITIALIZING MAGI...";
+        attemptsEl.className = "auth-attempts";
+        attemptsEl.textContent = "SECURITY CLEARANCE : VERIFIED";
+        titleJp.textContent = "承認";
+        titleEn.textContent = "LINK ESTABLISHED";
+        input.disabled = true;
+        btn.disabled = true;
+
+        MagiSound.playAuthOk();
+
+        setTimeout(() => {
+          overlay.classList.add("fade-out");
+          setTimeout(() => {
+            overlay.style.display = "none";
+            document.getElementById("questionInput").focus();
+          }, 450);
+        }, 1000);
+        return;
+      }
+
+      failCount++;
+      input.value = "";
+      MagiSound.playAuthNg();
+
+      panel.classList.remove("denied");
+      void panel.offsetWidth;
+      panel.classList.add("denied");
+
+      if (failCount >= MAX_ATTEMPTS) {
+        triggerLockout();
+      } else {
+        const remain = MAX_ATTEMPTS - failCount;
+        status.className = "auth-status denied";
+        status.textContent = `ACCESS DENIED // REMAINING : ${remain}`;
+        attemptsEl.className = "auth-attempts warn";
+        attemptsEl.textContent = `ATTEMPTS : ${failCount} / ${MAX_ATTEMPTS}`;
+        titleJp.textContent = "拒絶";
+        titleEn.textContent = "AUTHENTICATION FAILED";
+        input.focus();
+      }
+    }
+
+    function triggerLockout() {
+      isLocked = true;
+      let remaining = LOCKOUT_SECONDS;
+
+      const overlay = document.getElementById("authOverlay");
+      const panel = document.getElementById("authPanel");
+      const status = document.getElementById("authStatus");
+      const attemptsEl = document.getElementById("authAttempts");
+      const titleJp = document.getElementById("authTitleJp");
+      const titleEn = document.getElementById("authTitleEn");
+      const input = document.getElementById("authPassword");
+      const btn = document.getElementById("authBtn");
+
+      overlay.classList.add("lockdown");
+      panel.classList.add("lockdown");
+      titleJp.textContent = "封鎖";
+      titleEn.textContent = "SYSTEM LOCKDOWN // INTRUSION DETECTED";
+      attemptsEl.className = "auth-attempts warn";
+      attemptsEl.textContent = `TERMINAL LOCKED (${MAX_ATTEMPTS} / ${MAX_ATTEMPTS})`;
+      input.disabled = true;
+      btn.disabled = true;
+
+      status.className = "auth-status denied";
+      status.textContent = `RETRY AVAILABLE IN ${remaining} SEC`;
+
+      MagiSound.startAuthAlarm();
+
+      clearInterval(lockoutTimer);
+      lockoutTimer = setInterval(() => {
+        remaining--;
+        if (remaining <= 0) {
+          unlockAuth();
+        } else {
+          status.textContent = `RETRY AVAILABLE IN ${remaining} SEC`;
+        }
+      }, 1000);
+    }
+
+    function unlockAuth() {
+      clearInterval(lockoutTimer);
+      MagiSound.stopAuthAlarm();
+      isLocked = false;
+      failCount = 0;
+
+      const overlay = document.getElementById("authOverlay");
+      const panel = document.getElementById("authPanel");
+      const status = document.getElementById("authStatus");
+      const attemptsEl = document.getElementById("authAttempts");
+      const titleJp = document.getElementById("authTitleJp");
+      const titleEn = document.getElementById("authTitleEn");
+      const input = document.getElementById("authPassword");
+      const btn = document.getElementById("authBtn");
+
+      overlay.classList.remove("lockdown");
+      panel.classList.remove("lockdown", "denied");
+      titleJp.textContent = "認証";
+      titleEn.textContent = "AUTHENTICATION REQUIRED";
+      status.className = "auth-status";
+      status.textContent = "LOCKDOWN RELEASED // ENTER PASSWORD";
+      attemptsEl.className = "auth-attempts";
+      attemptsEl.textContent = `ATTEMPTS : 0 / ${MAX_ATTEMPTS}`;
+      input.disabled = false;
+      btn.disabled = false;
+      input.focus();
+    }
+
+    // ===== 共通：Canvas ブロック侵食 / 左→右除去ヘルパー =====
+    let activeErodeTimers = [];
+    let casperSurvivingCell = { c: 0, r: 0 };
+
+    function stopAllErodeTimers() {
+      activeErodeTimers.forEach((id) => clearInterval(id));
+      activeErodeTimers = [];
+    }
+
+    function clearSingleCanvas(name) {
+      const cv = document.getElementById(`canvas-${name}`);
+      const ctx = cv.getContext("2d");
+      ctx.clearRect(0, 0, cv.width, cv.height);
+    }
+
+    function clearAllHackCanvases() {
+      ["MELCHIOR-1", "BALTHASAR-2", "CASPER-3"].forEach(clearSingleCanvas);
+    }
+
+    function drawBlock(name, cell, color) {
+      const cv = document.getElementById(`canvas-${name}`);
+      const ctx = cv.getContext("2d");
+      const bw = cv.width / HACK_CONFIG.gridCols;
+      const bh = cv.height / HACK_CONFIG.gridRows;
+      ctx.fillStyle = color;
+      ctx.fillRect(
+        Math.floor(cell.c * bw),
+        Math.floor(cell.r * bh),
+        Math.ceil(bw),
+        Math.ceil(bh)
+      );
+    }
+
+    function clearBlock(name, cell) {
+      const cv = document.getElementById(`canvas-${name}`);
+      const ctx = cv.getContext("2d");
+      const bw = cv.width / HACK_CONFIG.gridCols;
+      const bh = cv.height / HACK_CONFIG.gridRows;
+      ctx.clearRect(
+        Math.floor(cell.c * bw),
+        Math.floor(cell.r * bh),
+        Math.ceil(bw),
+        Math.ceil(bh)
+      );
+    }
+
+    function shuffledCells() {
+      const arr = [];
+      for (let r = 0; r < HACK_CONFIG.gridRows; r++) {
+        for (let c = 0; c < HACK_CONFIG.gridCols; c++) {
+          arr.push({ c, r });
+        }
+      }
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function erodeNode(name, leaveLastOne, durationMs, onComplete) {
+      clearSingleCanvas(name);
+      const cells = shuffledCells();
+      const total = leaveLastOne ? cells.length - 1 : cells.length;
+      if (leaveLastOne) {
+        casperSurvivingCell = cells[cells.length - 1];
+      }
+      let idx = 0;
+      const intervalMs = 25;
+      const batch = Math.max(1, Math.ceil(total / (durationMs / intervalMs)));
+
+      document.getElementById(`vote-${name}`).textContent = "異常";
+
+      const step = setInterval(() => {
+        for (let b = 0; b < batch && idx < total; b++) {
+          const cell = cells[idx++];
+          const color = Math.random() < 0.72 ? "#d91e18" : "#0b0202";
+          drawBlock(name, cell, color);
+        }
+        if (idx >= total) {
+          clearInterval(step);
+          document.getElementById(`vote-${name}`).textContent = leaveLastOne ? "残存1" : "侵食";
+          if (onComplete) onComplete();
+        }
+      }, intervalMs);
+      activeErodeTimers.push(step);
+    }
+
+    function purgeFromLeftToRight(name, restoredLabel, onComplete) {
+      const cells = [];
+      for (let c = 0; c < HACK_CONFIG.gridCols; c++) {
+        const colRows = [];
+        for (let r = 0; r < HACK_CONFIG.gridRows; r++) {
+          colRows.push({ c, r });
+        }
+        for (let i = colRows.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [colRows[i], colRows[j]] = [colRows[j], colRows[i]];
+        }
+        cells.push(...colRows);
+      }
+
+      let idx = 0;
+      const step = setInterval(() => {
+        const batch = 24;
+        for (let b = 0; b < batch && idx < cells.length; b++) {
+          clearBlock(name, cells[idx++]);
+        }
+        if (idx >= cells.length) {
+          clearInterval(step);
+          document.getElementById(`vote-${name}`).textContent = restoredLabel;
+          if (onComplete) onComplete();
+        }
+      }, 22);
+      activeErodeTimers.push(step);
+    }
+
+    function setEmergencyVisual(active, verdictLabel, verdictSub) {
+      const frame = document.getElementById("mainFrame");
+      if (active) {
+        frame.classList.remove("restored");
+        frame.classList.add("under-attack");
+        document.getElementById("metaCode").textContent = "CODE : ERR";
+        document.getElementById("metaExt").textContent = "EXTENTION : 9999";
+        document.getElementById("metaEx").textContent = "EX_MODE : BREACH";
+        document.getElementById("metaPrio").textContent = "PRIORITY : S+";
+
+        const v = document.getElementById("verdictInner");
+        v.classList.remove("approve", "reject", "thinking");
+        v.classList.add("hack-alert");
+        document.getElementById("verdictText").textContent = verdictLabel;
+        document.getElementById("verdictCount").textContent = verdictSub;
+      } else {
+        frame.classList.remove("under-attack");
+        document.getElementById("metaCode").textContent = "CODE : 954";
+        document.getElementById("metaExt").textContent = "EXTENTION : 5766";
+        document.getElementById("metaEx").textContent = "EX_MODE : OFF";
+        document.getElementById("metaPrio").textContent = "PRIORITY : AAA";
+      }
+    }
+
+    // ===== 外部ハッキング侵食＆タイピング防衛イベント =====
+    let hackActive = false;
+    let codeClickCount = 0;
+    let codeClickTimer = null;
+    let hackTimerId = null;
+    let lastBlockBlinkId = null;
+    let hackTimeLeft = HACK_CONFIG.timeLimit;
+    let hackMissCount = 0;
+    let hackPrevLen = 0;
+
+    document.getElementById("metaCode").addEventListener("click", () => {
+      codeClickCount++;
+      clearTimeout(codeClickTimer);
+      codeClickTimer = setTimeout(() => { codeClickCount = 0; }, 1000);
+      if (codeClickCount >= 3) {
+        codeClickCount = 0;
+        startHackEvent();
+      }
+    });
+
+    function startHackEvent() {
+      if (hackActive || revActive) return;
+      if (protect666Active) {
+        showAccessBlocked();
+        return;
+      }
+
+      clearSimTimers();
+      stopAutoReturnTimer();
+      MagiSound.stopThinkingBeep();
+      MagiSound.startAlarm();
+
+      hackActive = true;
+      stopAllErodeTimers();
+      clearAllHackCanvases();
+      clearInterval(hackTimerId);
+      clearInterval(lastBlockBlinkId);
+
+      setEmergencyVisual(true, "侵入", "FIREWALL BREACHED");
+      document.getElementById("submitBtn").disabled = true;
+      setStatus("EMERGENCY: INTRUSION", true);
+      appendLog("[ALERT] 不明なコードによる外部侵食を検知！");
+
+      erodeNode("MELCHIOR-1", false, HACK_CONFIG.erodeDurationMs, () => {
+        appendLog("[ALERT] MELCHIOR-1 完全侵食");
+        erodeNode("BALTHASAR-2", false, HACK_CONFIG.erodeDurationMs, () => {
+          appendLog("[ALERT] BALTHASAR-2 完全侵食");
+          erodeNode("CASPER-3", true, HACK_CONFIG.erodeDurationMs, () => {
+            appendLog("[CRITICAL] CASPER-3 最終ブロックのみ生存。除去プログラムを手動入力せよ！");
+            startTypingDefense();
+          });
+        });
+      });
+    }
+
+    function startTypingDefense() {
+      let blinkToggle = false;
+      lastBlockBlinkId = setInterval(() => {
+        blinkToggle = !blinkToggle;
+        drawBlock("CASPER-3", casperSurvivingCell, blinkToggle ? "#7ce0ff" : "#1565c0");
+      }, 180);
+
+      hackTimeLeft = HACK_CONFIG.timeLimit;
+      hackMissCount = 0;
+      hackPrevLen = 0;
+
+      const consoleEl = document.getElementById("hackConsole");
+      const inputEl = document.getElementById("hackInput");
+      consoleEl.classList.add("active");
+      inputEl.value = "";
+      inputEl.disabled = false;
+      inputEl.focus();
+
+      renderTypingTarget("");
+      updateHackMeta();
+
+      hackTimerId = setInterval(() => {
+        hackTimeLeft = Math.max(0, hackTimeLeft - 0.1);
+        updateHackTimer();
+        if (hackTimeLeft <= 0) {
+          triggerHackGameOver();
+        }
+      }, 100);
+    }
+
+    function updateHackTimer() {
+      const el = document.getElementById("hackTimer");
+      el.textContent = `TIME : ${hackTimeLeft.toFixed(1)}s`;
+      el.classList.toggle("danger", hackTimeLeft <= 10.0);
+    }
+
+    function updateHackMeta() {
+      const typed = document.getElementById("hackInput").value;
+      const pct = Math.min(100, Math.floor((typed.length / HACK_CONFIG.command.length) * 100));
+      document.getElementById("hackProgress").textContent = `PROGRESS : ${pct}%`;
+      document.getElementById("hackMistakes").textContent =
+        `MISS : ${hackMissCount} (-${HACK_CONFIG.missPenalty.toFixed(1)}s / MISS)`;
+    }
+
+    function renderTypingTarget(typed) {
+      const target = HACK_CONFIG.command;
+      let html = "";
+      for (let i = 0; i < target.length; i++) {
+        const ch = target[i] === " " ? "&nbsp;" : target[i];
+        if (i < typed.length) {
+          if (typed[i] === target[i]) {
+            html += `<span class="char-ok">${ch}</span>`;
+          } else {
+            html += `<span class="char-ng">${ch}</span>`;
+          }
+        } else if (i === typed.length) {
+          html += `<span class="char-cur">${ch}</span>`;
+        } else {
+          html += `<span class="char-rem">${ch}</span>`;
+        }
+      }
+      document.getElementById("hackTargetBox").innerHTML = html;
+    }
+
+    document.getElementById("hackInput").addEventListener("input", (e) => {
+      if (!hackActive || hackTimeLeft <= 0) return;
+
+      const val = e.target.value;
+      const target = HACK_CONFIG.command;
+
+      if (val.length > hackPrevLen) {
+        const idx = val.length - 1;
+        if (val[idx] !== target[idx]) {
+          hackMissCount++;
+          hackTimeLeft = Math.max(0, hackTimeLeft - HACK_CONFIG.missPenalty);
+          MagiSound.playTypeMiss();
+          e.target.classList.remove("penalty");
+          void e.target.offsetWidth;
+          e.target.classList.add("penalty");
+          e.target.value = val.slice(0, idx);
+          updateHackTimer();
+          if (hackTimeLeft <= 0) {
+            triggerHackGameOver();
+            return;
+          }
+        } else {
+          MagiSound.playTypeKey();
+        }
+      }
+
+      hackPrevLen = e.target.value.length;
+      renderTypingTarget(e.target.value);
+      updateHackMeta();
+
+      if (e.target.value === target) {
+        triggerPurgeSuccess();
+      }
+    });
+
+    function triggerPurgeSuccess() {
+      clearInterval(hackTimerId);
+      clearInterval(lastBlockBlinkId);
+      MagiSound.stopAlarm();
+      MagiSound.playProtect();
+
+      document.getElementById("hackInput").disabled = true;
+      document.getElementById("hackConsole").classList.remove("active");
+      appendLog("[SUCCESS] カウンタープログラム実行完了。左から右へ除去開始！");
+
+      purgeFromLeftToRight("CASPER-3", "復元", () => {
+        purgeFromLeftToRight("BALTHASAR-2", "復元", () => {
+          purgeFromLeftToRight("MELCHIOR-1", "復元", () => {
+            const frame = document.getElementById("mainFrame");
+            frame.classList.remove("under-attack");
+            frame.classList.add("restored");
+
+            const v = document.getElementById("verdictInner");
+            v.classList.remove("hack-alert");
+            v.classList.add("approve");
+            document.getElementById("verdictText").textContent = "保護";
+            document.getElementById("verdictCount").textContent = "PURGE COMPLETE";
+
+            const badge = document.getElementById("statusBadge");
+            badge.textContent = "STATUS: PROTECTED";
+            badge.classList.remove("alert");
+            badge.classList.add("safe");
+
+            startProtect666("COUNTER-PROGRAM COMPLETE", false);
+
+            setTimeout(() => {
+              rebootFromHack();
+            }, 2000);
+          });
+        });
+      });
+    }
+
+    function triggerHackGameOver() {
+      clearInterval(hackTimerId);
+      clearInterval(lastBlockBlinkId);
+      MagiSound.playSyncMiss();
+
+      document.getElementById("hackInput").disabled = true;
+      document.getElementById("hackConsole").classList.remove("active");
+
+      drawBlock("CASPER-3", casperSurvivingCell, "#d91e18");
+      document.getElementById("vote-CASPER-3").textContent = "陥落";
+      document.getElementById("verdictText").textContent = "陥落";
+      document.getElementById("verdictCount").textContent = "GAME OVER";
+      appendLog("[FATAL] 制限時間超過。CASPER-3 最終ブロック陥落。");
+
+      setTimeout(() => {
+        document.getElementById("gameOverOverlay").classList.add("active");
+      }, 650);
+    }
+
+    function rebootFromHack() {
+      clearSimTimers();
+      stopAutoReturnTimer();
+      stopAllErodeTimers();
+      clearInterval(hackTimerId);
+      clearInterval(lastBlockBlinkId);
+      clearInterval(revLastBlockBlinkId);
+      cancelAnimationFrame(revAnimId);
+      clearAllHackCanvases();
+      MagiSound.stopAlarm();
+      MagiSound.stopThinkingBeep();
+
+      hackActive = false;
+      revActive = false;
+      revPaused = false;
+
+      document.getElementById("gameOverOverlay").classList.remove("active");
+      document.getElementById("hackConsole").classList.remove("active");
+      document.getElementById("revConsole").classList.remove("active");
+      document.getElementById("overridePanel").classList.remove("active");
+      document.getElementById("mainFrame").classList.remove("under-attack", "restored");
+      setEmergencyVisual(false);
+      document.getElementById("submitBtn").disabled = false;
+
+      const badge = document.getElementById("statusBadge");
+      badge.classList.remove("alert", "safe");
+      badge.textContent = "STATUS: STANDBY";
+
+      nodeNames.forEach((n) => {
+        const el = document.getElementById(`node-${n}`);
+        el.classList.remove("approve", "reject", "thinking");
+        document.getElementById(`vote-${n}`).textContent = "待機";
+      });
+
+      const v = document.getElementById("verdictInner");
+      v.classList.remove("approve", "reject", "thinking", "hack-alert");
+      document.getElementById("verdictText").textContent = "待機";
+      document.getElementById("verdictCount").textContent = "APPROVE 0 / REJECT 0";
+      document.getElementById("questionInput").focus();
+    }
+
+    // ===== 逆ハッキングイベント（タイミング同期 全4段階） =====
+    let revActive = false;
+    let revPaused = false;
+    let revStageIdx = 0;
+    let revHitsInStage = 0;
+    let revFailCount = 0;
+    let revCursorPos = 0;
+    let revCursorDir = 1;
+    let revTargetStart = 35;
+    let revAnimId = null;
+    let revLastBlockBlinkId = null;
+    let savedSnapshot = null;
+
+    const overrideChoices = {
+      "MELCHIOR-1": "承認",
+      "BALTHASAR-2": "承認",
+      "CASPER-3": "承認"
+    };
+
+    function captureSnapshot() {
+      const votes = {};
+      nodeNames.forEach((n) => {
+        votes[n] = document.getElementById(`vote-${n}`).textContent;
+      });
+      const v = document.getElementById("verdictInner");
+      const badge = document.getElementById("statusBadge");
+      return {
+        votes,
+        verdictClass: v.className,
+        verdictText: document.getElementById("verdictText").textContent,
+        verdictCount: document.getElementById("verdictCount").textContent,
+        statusText: badge.textContent,
+        statusClass: badge.className
+      };
+    }
+
+    function restoreSnapshot() {
+      if (!savedSnapshot) return;
+      nodeNames.forEach((n) => {
+        document.getElementById(`vote-${n}`).textContent = savedSnapshot.votes[n];
+      });
+      document.getElementById("verdictInner").className = savedSnapshot.verdictClass;
+      document.getElementById("verdictText").textContent = savedSnapshot.verdictText;
+      document.getElementById("verdictCount").textContent = savedSnapshot.verdictCount;
+      const badge = document.getElementById("statusBadge");
+      badge.textContent = savedSnapshot.statusText;
+      badge.className = savedSnapshot.statusClass;
+    }
+
+    function getRestoredLabelForNode(name) {
+      if (savedSnapshot && savedSnapshot.votes[name]) {
+        return savedSnapshot.votes[name];
+      }
+      return nodeData[name] ? nodeData[name].vote : "待機";
+    }
+
+    function setRevPaused(paused) {
+      revPaused = paused;
+      document.getElementById("revSyncBtn").disabled = paused;
+      document.getElementById("syncTrack").classList.toggle("paused", paused);
+      document.getElementById("revHint").textContent = paused
+        ? "侵食／除去アニメーション中... しばらくお待ちください"
+        : "緑のゾーンで [SPACE] キー または SYNC ボタン";
+    }
+
+    function startReverseHack() {
+      if (hackActive || revActive) return;
+      if (protect666Active) {
+        showAccessBlocked();
+        return;
+      }
+
+      clearSimTimers();
+      stopAutoReturnTimer();
+      MagiSound.stopThinkingBeep();
+      MagiSound.startAlarm();
+
+      savedSnapshot = captureSnapshot();
+
+      revActive = true;
+      revPaused = false;
+      revStageIdx = 0;
+      revHitsInStage = 0;
+      revFailCount = 0;
+
+      stopAllErodeTimers();
+      clearAllHackCanvases();
+      clearInterval(revLastBlockBlinkId);
+
+      setEmergencyVisual(true, "侵入", "OVERRIDE IN PROGRESS");
+      setStatus("EMERGENCY: OVERRIDING", true);
+      document.getElementById("overridePanel").classList.remove("active");
+      document.getElementById("revConsole").classList.add("active");
+      appendLog("[OVERRIDE] 逆ハッキング・シーケンス開始 (STAGE 1/4)");
+
+      setupRevStage(0);
+      setRevPaused(false);
+      runSyncLoop();
+    }
+
+    function setupRevStage(idx) {
+      revStageIdx = idx;
+      revHitsInStage = 0;
+      const st = REV_STAGES[idx];
+      const maxStart = 100 - st.targetWidth - 6;
+      revTargetStart = 6 + Math.random() * maxStart;
+      revCursorPos = 0;
+      revCursorDir = 1;
+
+      const targetEl = document.getElementById("syncTarget");
+      targetEl.style.left = `${revTargetStart}%`;
+      targetEl.style.width = `${st.targetWidth}%`;
+
+      document.getElementById("revStageInfo").textContent =
+        st.requiredHits > 1
+          ? `${st.label} (0 / ${st.requiredHits})`
+          : st.label;
+      document.getElementById("revFailCount").textContent =
+        `MISS : ${revFailCount} / 3 (4回目で強制終了)`;
+    }
+
+    function runSyncLoop() {
+      cancelAnimationFrame(revAnimId);
+      function tick() {
+        if (!revActive) return;
+        if (!revPaused) {
+          const st = REV_STAGES[revStageIdx];
+          revCursorPos += revCursorDir * st.speed;
+          if (revCursorPos >= 100) {
+            revCursorPos = 100;
+            revCursorDir = -1;
+          } else if (revCursorPos <= 0) {
+            revCursorPos = 0;
+            revCursorDir = 1;
+          }
+          document.getElementById("syncCursor").style.left = `${revCursorPos}%`;
+        }
+        revAnimId = requestAnimationFrame(tick);
+      }
+      revAnimId = requestAnimationFrame(tick);
+    }
+
+    function attemptSync() {
+      if (!revActive || revPaused) return;
+      const st = REV_STAGES[revStageIdx];
+      const inZone =
+        revCursorPos >= revTargetStart &&
+        revCursorPos <= revTargetStart + st.targetWidth;
+
+      if (inZone) {
+        MagiSound.playSyncHit();
+        revHitsInStage++;
+        if (revHitsInStage < st.requiredHits) {
+          const maxStart = 100 - st.targetWidth - 6;
+          revTargetStart = 6 + Math.random() * maxStart;
+          document.getElementById("syncTarget").style.left = `${revTargetStart}%`;
+          document.getElementById("revStageInfo").textContent =
+            `${st.label} (${revHitsInStage} / ${st.requiredHits})`;
+          return;
+        }
+
+        setRevPaused(true);
+        appendLog(`[OVERRIDE] ${st.label} 突破成功 → 侵食実行`);
+
+        if (revStageIdx === 3) {
+          clearInterval(revLastBlockBlinkId);
+          drawBlock("CASPER-3", casperSurvivingCell, "#d91e18");
+          document.getElementById("vote-CASPER-3").textContent = "陥落";
+          setTimeout(() => {
+            finishReverseHackSuccess();
+          }, 700);
+        } else {
+          const animMs = 1500;
+          erodeNode(st.node, st.leaveLast, animMs, () => {
+            if (st.node === "CASPER-3" && st.leaveLast) {
+              clearInterval(revLastBlockBlinkId);
+              let toggle = false;
+              revLastBlockBlinkId = setInterval(() => {
+                toggle = !toggle;
+                drawBlock("CASPER-3", casperSurvivingCell, toggle ? "#7ce0ff" : "#1565c0");
+              }, 180);
+            }
+            setupRevStage(revStageIdx + 1);
+            setRevPaused(false);
+          });
+        }
+      } else {
+        MagiSound.playSyncMiss();
+        revFailCount++;
+        document.getElementById("revFailCount").textContent =
+          `MISS : ${revFailCount} / 3 (4回目で強制終了)`;
+        appendLog(`[OVERRIDE] 同期失敗 (${revFailCount}回目)`);
+
+        if (revFailCount >= 4) {
+          showCenterToast("OVERRIDE FAILED", "PROTECT NO. 666 ACTIVATED", 2000);
+          abortReverseHackToProtect("MAX FAILURES (4)");
+          return;
+        }
+
+        showCenterToast("SYNC FAILED", `MISS ${revFailCount} / 3`, 1000);
+        setRevPaused(true);
+
+        const prevIdx = Math.max(0, revStageIdx - 1);
+        const nodeToPurge = revStageIdx > 0 ? REV_STAGES[revStageIdx - 1].node : null;
+
+        if (nodeToPurge) {
+          if (nodeToPurge === "CASPER-3") {
+            clearInterval(revLastBlockBlinkId);
+          }
+          purgeFromLeftToRight(nodeToPurge, getRestoredLabelForNode(nodeToPurge), () => {
+            setupRevStage(prevIdx);
+            setRevPaused(false);
+          });
+        } else {
+          setTimeout(() => {
+            setupRevStage(0);
+            setRevPaused(false);
+          }, 550);
+        }
+      }
+    }
+
+    function cancelReverseHack() {
+      if (!revActive) return;
+      showCenterToast("OVERRIDE ABORTED", "PROTECT NO. 666 ACTIVATED", 1600);
+      abortReverseHackToProtect("USER CANCELLED");
+    }
+
+    function abortReverseHackToProtect(reason) {
+      cancelAnimationFrame(revAnimId);
+      clearInterval(revLastBlockBlinkId);
+      stopAllErodeTimers();
+      MagiSound.stopAlarm();
+
+      revActive = false;
+      revPaused = false;
+
+      document.getElementById("revConsole").classList.remove("active");
+      setEmergencyVisual(false);
+
+      const targets = ["CASPER-3", "BALTHASAR-2", "MELCHIOR-1"];
+      let doneCount = 0;
+      targets.forEach((n) => {
+        purgeFromLeftToRight(n, getRestoredLabelForNode(n), () => {
+          doneCount++;
+          if (doneCount === targets.length) {
+            restoreSnapshot();
+          }
+        });
+      });
+
+      appendLog(`[OVERRIDE] 逆ハッキング強制終了 (${reason}) → 第666プロテクト展開`);
+      startProtect666(reason);
+    }
+
+    function finishReverseHackSuccess() {
+      cancelAnimationFrame(revAnimId);
+      clearInterval(revLastBlockBlinkId);
+      MagiSound.stopAlarm();
+      MagiSound.playPurgeOk();
+
+      revActive = false;
+      revPaused = false;
+
+      document.getElementById("submitBtn").disabled = false;
+      document.getElementById("revConsole").classList.remove("active");
+      setStatus("MODE: HIJACKED", true);
+      appendLog("[OVERRIDE] 全機掌握完了！1回限りの強制書き換えパネルを展開。");
+
+      nodeNames.forEach((n) => setOverrideVote(n, "承認"));
+      document.getElementById("overridePanel").classList.add("active");
+    }
+
+    function setOverrideVote(name, vote) {
+      overrideChoices[name] = vote;
+      const appBtn = document.getElementById(`ov-${name}-approve`);
+      const rejBtn = document.getElementById(`ov-${name}-reject`);
+      appBtn.classList.toggle("sel-approve", vote === "承認");
+      rejBtn.classList.toggle("sel-reject", vote === "否認");
+    }
+
+    function applyOverrideVotes() {
+      clearAllHackCanvases();
+      document.getElementById("overridePanel").classList.remove("active");
+      setEmergencyVisual(false);
+      MagiSound.playComplete();
+
+      let approveCount = 0;
+      let rejectCount = 0;
+
+      nodeNames.forEach((n) => {
+        const vote = overrideChoices[n];
+        if (vote === "承認") approveCount++;
+        else rejectCount++;
+
+        const el = document.getElementById(`node-${n}`);
+        el.classList.remove("thinking", "approve", "reject");
+        el.classList.add(vote === "承認" ? "approve" : "reject");
+        document.getElementById(`vote-${n}`).textContent = vote;
+
+        nodeData[n] = {
+          name: n,
+          vote: vote,
+          pro_point: "強制オーバーライドにより設定",
+          con_point: "-",
+          reason: "逆ハッキング権限による1回限りの手動書き換え。"
+        };
+      });
+
+      const finalResult = approveCount >= 2 ? "可決" : "否決";
+      const v = document.getElementById("verdictInner");
+      v.classList.remove("thinking", "hack-alert", "approve", "reject");
+      v.classList.add(finalResult === "可決" ? "approve" : "reject");
+      document.getElementById("verdictText").textContent = finalResult;
+      document.getElementById("verdictCount").textContent =
+        `APPROVE ${approveCount} / REJECT ${rejectCount} (OVERRIDE)`;
+      document.getElementById("overallShort").textContent =
+        `【強制オーバーライド適用】各機体の判定を手動書き換えにより「${finalResult}」として確定しました。`;
+      setStatus("STATUS: OVERRIDDEN", true);
+      appendLog(`[OVERRIDE] 強制決議適用完了 (${finalResult}: ${approveCount}/${rejectCount})`);
+      selectNode("MELCHIOR-1");
+
+      startAutoReturnTimer();
+    }
+
+    // ===== 通常審議（クラウド1回通信 → 3機擬似逐次演出） =====
+    const nodeNames = ["MELCHIOR-1", "BALTHASAR-2", "CASPER-3"];
+    const nodeData = {};
+    const nodeSummaries = {};
+
+    document.getElementById("questionInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") startDeliberation();
+    });
+
+    function resetUI() {
+      nodeNames.forEach((n) => {
+        const el = document.getElementById(`node-${n}`);
+        el.classList.remove("approve", "reject", "thinking");
+        document.getElementById(`vote-${n}`).textContent = "待機";
+        delete nodeData[n];
+        delete nodeSummaries[n];
+      });
+      const v = document.getElementById("verdictInner");
+      v.classList.remove("approve", "reject", "hack-alert");
+      v.classList.add("thinking");
+      document.getElementById("verdictText").textContent = "審議中";
+      document.getElementById("verdictCount").textContent = "APPROVE 0 / REJECT 0";
+      document.getElementById("propDisplay").textContent = "";
+      document.getElementById("convertMode").textContent = "CONVERT : PROCESSING";
+      document.getElementById("linkAlert").style.display = "none";
+      document.getElementById("overallShort").textContent = "審議中...";
+      document.getElementById("overallDetail").textContent = "";
+      document.getElementById("overallDetailLabel").style.display = "none";
+      document.getElementById("searchContextBox").textContent = "";
+      document.getElementById("nodeDetailTitle").textContent = "機体詳細（各パネルをクリックして切替）";
+      document.getElementById("nodeDetailBody").textContent = "審議中です。";
+      setStatus("STATUS: INITIALIZING", false);
+    }
+
+    function setStatus(text, isAlert) {
+      const badge = document.getElementById("statusBadge");
+      badge.textContent = text;
+      badge.classList.remove("safe");
+      badge.classList.toggle("alert", !!isAlert);
+    }
+
+    function appendLog(line) {
+      const box = document.getElementById("searchContextBox");
+      box.textContent += (box.textContent ? "\n" : "") + line;
+    }
+
+    async function startDeliberation() {
+      if (hackActive) return;
+      const q = document.getElementById("questionInput").value.trim();
+      if (!q) return;
+
+      const upper = q.toUpperCase();
+      if (upper === "OVERRIDE" || upper === "HACK") {
+        document.getElementById("questionInput").value = "";
+        startReverseHack();
+        return;
+      }
+
+      if (revActive) return;
+      stopAutoReturnTimer();
+      clearSimTimers();
+      resetUI();
+      MagiSound.startThinkingBeep();
+      document.getElementById("submitBtn").disabled = true;
+      setStatus("STATUS: ANALYZING", false);
+      appendLog(`[REQUEST] クラウドAIへ1回審議を送信: ${q}`);
+
+      try {
+        const res = await fetch("/api/deliberate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ q })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "API error");
+
+        if (hackActive || revActive) return;
+
+        document.getElementById("metaModel").textContent = `MODEL : ${data.model}`;
+        document.getElementById("propDisplay").textContent = data.proposition;
+        document.getElementById("convertMode").textContent = "CONVERT : CLOUD-SINGLE";
+        appendLog("[SINGLE-SHOT] 3機分の審議データを取得。順次表示シーケンス開始...");
+
+        const votes = data.votes || [];
+        const stepMs = 1500;
+
+        votes.forEach((d, idx) => {
+          const startAt = idx * stepMs;
+          const doneAt = startAt + 1100;
+
+          simTimers.push(setTimeout(() => {
+            if (hackActive || revActive) return;
+            const el = document.getElementById(`node-${d.name}`);
+            el.classList.add("thinking");
+            document.getElementById(`vote-${d.name}`).textContent = "審議";
+            setStatus(`VOTING: ${d.name}`, false);
+            appendLog(`[VOTING] ${d.name} 審議開始`);
+          }, startAt));
+
+          simTimers.push(setTimeout(() => {
+            if (hackActive || revActive) return;
+            nodeData[d.name] = d;
+            if (d.summary) nodeSummaries[d.name] = d.summary;
+            const el = document.getElementById(`node-${d.name}`);
+            el.classList.remove("thinking");
+            el.classList.add(d.vote === "承認" ? "approve" : "reject");
+            document.getElementById(`vote-${d.name}`).textContent = d.vote;
+            MagiSound.playVote(d.vote === "承認");
+            selectNode(d.name);
+            appendLog(`[VOTED] ${d.name} : ${d.vote}`);
+          }, doneAt));
+        });
+
+        const finalAt = votes.length * stepMs + 300;
+        simTimers.push(setTimeout(() => {
+          if (hackActive || revActive) return;
+          MagiSound.stopThinkingBeep();
+          MagiSound.playComplete();
+
+          const v = document.getElementById("verdictInner");
+          v.classList.remove("thinking");
+          v.classList.add(data.final_result === "可決" ? "approve" : "reject");
+          document.getElementById("verdictText").textContent = data.final_result;
+          document.getElementById("verdictCount").textContent =
+            `APPROVE ${data.approve_count} / REJECT ${data.reject_count}`;
+          document.getElementById("overallShort").textContent = data.overall_short;
+          if (data.overall_detail) {
+            document.getElementById("overallDetailLabel").style.display = "block";
+            document.getElementById("overallDetail").textContent = data.overall_detail;
+          }
+          setStatus("STATUS: COMPLETE", false);
+          document.getElementById("submitBtn").disabled = false;
+          selectNode("MELCHIOR-1");
+        }, finalAt));
+      } catch (err) {
+        MagiSound.stopThinkingBeep();
+        const v = document.getElementById("verdictInner");
+        v.classList.remove("thinking");
+        setStatus("STATUS: ERROR", true);
+        document.getElementById("overallShort").textContent = err.message;
+        document.getElementById("verdictText").textContent = "不可";
+        document.getElementById("submitBtn").disabled = false;
+      }
+    }
+
+    function selectNode(name) {
+      const d = nodeData[name];
+      if (!d) return;
+      document.getElementById("nodeDetailTitle").textContent =
+        `${d.name} : ${d.vote}`;
+      const summary = nodeSummaries[name]
+        ? `<span class="detail-label">【1文要約】</span><div>${nodeSummaries[name]}</div>`
+        : "";
+      document.getElementById("nodeDetailBody").innerHTML = `
+        ${summary}
+        <span class="detail-label">[賛成根拠]</span><div>${d.pro_point || "-"}</div>
+        <span class="detail-label">[反対根拠]</span><div>${d.con_point || "-"}</div>
+        <span class="detail-label">[詳細]</span><div>${d.reason || "-"}</div>
+      `;
+    }
+  </script>
+</body>
+</html>
