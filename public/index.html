@@ -601,7 +601,8 @@
       color: #000;
     }
 
-    .btn-sound-toggle {
+    .btn-sound-toggle,
+    .btn-standby-reset {
       display: block;
       margin-top: 10px;
       width: 100%;
@@ -615,7 +616,8 @@
       padding: 6px 10px;
       cursor: pointer;
     }
-    .btn-sound-toggle:hover {
+    .btn-sound-toggle:hover,
+    .btn-standby-reset:hover {
       border-color: var(--orange);
       background: #1a1006;
     }
@@ -1395,6 +1397,7 @@
         <div id="convertMode" style="margin-top:4px; font-size:16px; color:#ffd3a8;">CONVERT : STANDBY</div>
         <div id="statusBadge" class="status-badge">STATUS: STANDBY</div>
         <button id="btnReturnNormal" class="btn-return-normal" onclick="rebootFromHack()">SYSTEM RESTORE (30s)</button>
+        <button id="standbyResetBtn" class="btn-standby-reset" onclick="resetToStandby()" title="Ctrl + Shift + E">RESET : STANDBY</button>
         <button id="soundToggleBtn" class="btn-sound-toggle" onclick="MagiSound.toggleMute()">SOUND : ON</button>
       </div>
 
@@ -1853,6 +1856,11 @@
           if (protect666Active) {
             clearProtect666("MANUAL RELEASE (KEY)");
           }
+          return;
+        }
+        if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "e") {
+          e.preventDefault();
+          resetToStandby();
           return;
         }
         if (revActive && !revPaused && e.code === "Space") {
@@ -2465,6 +2473,31 @@
       v.classList.remove("approve", "reject", "thinking", "hack-alert");
       document.getElementById("verdictText").textContent = "待機";
       document.getElementById("verdictCount").textContent = "APPROVE 0 / REJECT 0";
+      document.getElementById("questionInput").focus();
+    }
+
+    // ===== 通常リセット（STANDBY へ完全復帰） =====
+    function resetToStandby() {
+      if (hackActive || revActive) return;
+
+      rebootFromHack();
+
+      nodeNames.forEach((n) => {
+        delete nodeData[n];
+        delete nodeSummaries[n];
+      });
+
+      document.getElementById("questionInput").value = "";
+      document.getElementById("propDisplay").textContent = "";
+      document.getElementById("metaModel").textContent = "MODEL : CLOUD-GEMINI";
+      document.getElementById("convertMode").textContent = "CONVERT : STANDBY";
+      document.getElementById("linkAlert").style.display = "none";
+      document.getElementById("overallShort").textContent = "提訴内容を入力して「審議開始」を押してください。";
+      document.getElementById("overallDetail").textContent = "";
+      document.getElementById("overallDetailLabel").style.display = "none";
+      document.getElementById("searchContextBox").textContent = "";
+      document.getElementById("nodeDetailTitle").textContent = "機体詳細（各パネルをクリックして切替）";
+      document.getElementById("nodeDetailBody").textContent = "審議完了後、各機体パネルをクリックすると「1文要約・賛成根拠・反対根拠・詳細」が表示されます。";
       document.getElementById("questionInput").focus();
     }
 
