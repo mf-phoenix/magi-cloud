@@ -8,14 +8,14 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "議題が空です。" });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
   if (!apiKey) {
     return res.status(500).json({ error: "GEMINI_API_KEY が未設定です。" });
   }
 
   // 無料枠対応モデル（必要に応じて変更）
   const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
   const prompt = `
 あなたはエヴァンゲリオン風の合議システム「MAGI」です。
@@ -65,7 +65,10 @@ export default async function handler(req, res) {
   try {
     const apiRes = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: {
